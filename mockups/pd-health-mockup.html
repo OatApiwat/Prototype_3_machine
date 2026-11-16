@@ -264,11 +264,11 @@ function buildAlerts(){
     var r=rulNext(k);
     if(isFinite(r.alarm)&&r.alarm<=90){
       var lv=r.alarm<=14?'ALARM':'WARN';
-      out.push({t:+(SUN-Math.round(r.alarm*0.4)*HOUR),sev:lv,mc:m.mc,
+      out.push({kind:'pred',t:+(SUN-Math.round(r.alarm*0.4)*HOUR),sev:lv,mc:m.mc,
         msg:' คาดการณ์แตะ '+(lv==='ALARM'?'ALARM '+m.alarm:'WARN '+m.warn)+m.unit+' ใน ~'+Math.round(r.alarm)+' วัน',
         det:m.feed+' · '+m.label+' ปัจจุบัน '+fmt(m.last,m.dec)+m.unit+' เทรนด์ '+(m.slope>0?'+':'')+fmt(m.slope,3)+m.unit+'/วัน'});
     }else if(isFinite(r.warn)&&r.warn<=30){
-      out.push({t:+(SUN-Math.round(r.warn*0.5)*HOUR),sev:'WARN',mc:m.mc,
+      out.push({kind:'pred',t:+(SUN-Math.round(r.warn*0.5)*HOUR),sev:'WARN',mc:m.mc,
         msg:' คาดการณ์แตะ WARN '+m.warn+m.unit+' ใน ~'+Math.round(r.warn)+' วัน',
         det:m.feed+' · '+m.label+' ปัจจุบัน '+fmt(m.last,m.dec)+m.unit});
     }
@@ -285,7 +285,7 @@ var FAULTS=[
 ];
 function feed(){
   var pr=buildAlerts();
-  var fl=FAULTS.map(function(f){return {t:+(SUN-f.h*HOUR),sev:f.sev,mc:f.mc,msg:f.msg,det:f.code+' ['+f.src+'] · '+f.det}});
+  var fl=FAULTS.map(function(f){return {kind:'fault',t:+(SUN-f.h*HOUR),sev:f.sev,mc:f.mc,msg:f.msg,det:f.code+' ['+f.src+'] · '+f.det}});
   return pr.concat(fl).sort(function(a,b){return b.t-a.t});
 }
 </script>
@@ -475,7 +475,7 @@ function anomalyMarks(m,h,winH){
   return marks;
 }
 /* ---------- forecast-cone chart ---------- */
-function fmtTick(winH){return function(v){return WIN_D[winH]>=1?ymd(v):hhmm(v)}}
+function fmtTick(v,winH){return WIN_D[winH]>=1?ymd(v):hhmm(v)}
 function thLevels(m){
   if(m.spike)return[];
   var P=pal();
@@ -533,7 +533,7 @@ function mkRaw(elId,m){
       ticks:{maxTicksLimit:8,callback:function(v){return fmtTick(v,S.win)}},grid:{color:cv('--grid')}},
       y:{min:yR[0],max:yR[1],ticks:{callback:function(v){return fmt(v,m.dec)}},grid:{color:cv('--grid')}}}}}));
 }
-var S={mc:'MDDP_184',win:'24h',mode:'forecast'};
+var S={mc:'MDDP_184',win:'24h',mode:'forecast',key:null};
 var FC_WIN={'1h':'14d','6h':'14d','24h':'14d','7d':'30d','30d':'90d','90d':'90d'};
 var RAW_WINS=['1h','6h','24h','7d','14d'];
 $('segMachine').innerHTML=['MDDP_184','CALUL_037','HALL_013'].map(function(m){
@@ -555,7 +555,206 @@ tick();setInterval(tick,15000);
 $('theme').addEventListener('click',function(){var h=document.documentElement,dk=h.dataset.theme==='dark';
   h.dataset.theme=dk?'light':'dark';$('theme').textContent=dk?'\u2600\uFE0F':'\uD83C\uDF19';setTimeout(render,60)});
 function render(){destroyCharts();renderStats();$('view').innerHTML=viewDetail();renderCharts()}
-/*__UI2__*/
+/* ---------- stat cards (reuse .stats/.stat of current dashboard) ---------- */
+var RUNTIME_H={MDDP_184:8352,CALUL_037:6120,HALL_013:12600};
+var OPEN_ALARM={MDDP_184:2,CALUL_037:5,HALL_013:0};
+function nextAlarmFor(mc){
+  var best=null;
+  (METRICS_BY_MC[mc]||[]).forEach(function(k){
+    var m=METRICS[k];if(!m||m.spike)return;
+    var r=rulNext(k);if(!r||!isFinite(r.alarm))return;
+    if(!best||r.alarm<best.r.alarm)best={k:k,r:r,m:m};
+  });
+  return best;
+}
+function renderStats(){
+  var h=machineHealth(S.mc);
+  var sp=[];
+  for(var d=13;d>=0;d--){
+    sp.push(Math.round(machineHealth(S.mc)-d*0.45+S.wob(d*7+3)*2));
+  }
+  var nx=nextAlarmFor(S.mc);
+  var stuckN=FAULTS.filter(function(f){return f.mc===S.mc}).length;
+  var alarmN=OPEN_ALARM[S.mc];
+  var rt=RUNTIME_H[S.mc];
+  var html='';
+  html+='<div class="stat"><span>คะแนนสุขภาพ · '+S.mc+'</span>'+
+    '<b class="'+rag(h)+'">'+h+'<em>/100</em></b>'+
+    '<small>'+(h>=80?'ปกติ':h>=50?'เฝ้าระวัง':'ต้องดูแล')+' · ถ่วงน้ำหนัก 5 ส่วนระบบ</small>'+
+    '<canvas class="spark" id="spk_h"></canvas></div>';
+  html+='<div class="stat"><span>ถึงขีด ALARM เร็วสุด</span>'+
+    (nx?'<b class="'+(nx.r.alarm<=14?'r':nx.r.alarm<=45?'y':'g')+'">'+fmt(nx.r.alarm,1)+'<em>วัน</em></b>'+
+      '<small>'+nx.m.feed+' '+nx.m.label+' → ค่าปัจจุบัน '+fmt(nx.m.last,nx.m.dec)+nx.m.unit+'</small>'
+    :'<b class="mut">—</b><small>ไม่มีสัญญาณไล่ระดับในเครื่องนี้</small>')+
+    '</div>';
+  html+='<div class="stat"><span>อาการเสียที่ยังแก้ไขค้าง</span>'+
+    '<b class="'+(alarmN?'r':'g')+'">'+alarmN+'<em>รายการ</em></b>'+
+    '<small> Alarm ค้าง · Fault pattern เฝ้าดู '+stuckN+' (IE105, E201)</small></div>';
+  html+='<div class="stat"><span>ชั่วโมงเดินเครื่องสะสม</span>'+
+    '<b>'+fmt(rt,0)+'<em>ชม.</em></b><small>ตั้งแต่เริ่มใช้งาน · <span id="rt_now"></span></small></div>';
+  document.getElementById('stats').innerHTML=html;
+  mkSpark('spk_h',ragColor(h),sp);
+  var el=document.getElementById('rt_now');
+  if(el)el.textContent='ถึง '+ymd(SUN)+' '+hhmm(SUN);
+}
+function healthLabel(k){
+  var m=METRICS[k]; if(m) return m.feed+' \u00b7 '+m.label;
+  var lab=k;
+  Object.keys(HEALTH).forEach(function(mc){HEALTH[mc].forEach(function(r){if(r.k===k&&r.label)lab=r.label})});
+  return lab;
+}
+function ragCls(s){return s>=80?'g':s>=50?'y':'r'}
+
+function rulRows(mc){
+  return (METRICS_BY_MC[mc]||[]).filter(function(k){
+    var m=METRICS[k]; if(!m.slope||m.spike) return false;
+    var r=rulNext(k); return r&&isFinite(r.alarm)&&r.alarm<=120;
+  }).sort(function(a,b){return rulNext(a).alarm-rulNext(b).alarm});
+}
+function defaultKey(mc){
+  var rows=rulRows(mc);
+  if(rows.length) return rows[0];
+  var list=METRICS_BY_MC[mc]||[];
+  for(var i=0;i<list.length;i++) if(!METRICS[list[i]].spike) return list[i];
+  return list[0];
+}
+
+function trendCardHtml(){
+  var m=METRICS[S.key];
+  var r=rulNext(S.key), days=(r&&isFinite(r.alarm))?Math.round(r.alarm):null;
+  var sub=healthLabel(S.key)+' ('+m.unit+') \u00b7 '+
+    (S.mode==='forecast'?'ค่าจริงย้อนหลัง + พยากรณ์ 14 วัน และช่วงความเชื่อมั่น 95%':'ค่าจริงย้อนหลัง '+S.win);
+  var badge;
+  if(days!==null){
+    var cls=days<=14?'r pill':days<=60?'y pill':'ok';
+    badge='<span class="'+cls+'">แตะขีด ALARM ใน ~'+days+' วัน</span>';
+  }else{
+    badge='<span class="pill mut">ไม่มีแนวโน้มแตะขีดจำกัด</span>';
+  }
+  return '<div class="card"><div class="cardhead">'+sub+' <small class="right">'+badge+'</small></div>'+
+    '<div class="chartbox tall"><canvas id="fc"></canvas></div>'+
+    '<div class="legend">'+
+      '<span class="sw box" style="background:'+cssVar('--blue')+'"></span>ค่าจริง'+
+      '<span class="sw dash" style="border-color:'+cssVar('--amber')+'"></span>ค่าพยากรณ์ 14 วัน'+
+      '<span class="sw box" style="background:'+alpha(cssVar('--amber'),.18)+'"></span>ช่วงเชื่อมั่น 95%'+
+      '<span class="sw dash" style="border-color:'+cssVar('--amber')+'"></span>ขีด WARN / ALARM'+
+      '<span class="sw box" style="width:8px;height:8px;border-radius:50%;background:'+cssVar('--red')+'"></span>จุดผิดปกติด่วน'+
+    '</div></div>';
+}
+function rulCardHtml(mc){
+  var rows=rulRows(mc), trs='';
+  if(!rows.length){
+    trs='<tr><td colspan="6" class="mut" style="text-align:center;padding:18px">'+
+      'ไม่มีสัญญาณสุขภาพของ '+mc+' ที่คาดว่าจะแตะขีด ALARM ภายใน 120 วัน \u2014 สุขภาพรวมยังดี</td></tr>';
+  }else{
+    rows.forEach(function(k){
+      var m=METRICS[k], r=rulNext(k), mCls=r.alarm<=14?'bad':r.alarm<=60?'warn':'mut';
+      trs+='<tr class="clickable'+(k===S.key?' sel':'')+'" data-k="'+k+'">'+
+        '<td>'+m.feed+' \u00b7 '+m.label+'</td>'+
+        '<td>'+fmt(m.last,m.dec)+' '+m.unit+'</td>'+
+        '<td>'+fmt(m.alarm,0)+'</td>'+
+        '<td>'+(isFinite(r.warn)&&r.warn<r.alarm&&r.warn<=90?'~'+Math.round(r.warn)+' วัน':'\u2014')+'</td>'+
+        '<td class="'+mCls+'">~'+Math.round(r.alarm)+' วัน</td>'+
+        '<td class="mut">'+(m.dir==='up'?'\u2197':'\u2198')+' '+(m.slope>0?'+':'')+m.slope.toFixed(m.dec)+' '+m.unit+'/วัน</td></tr>';
+    });
+  }
+  return '<div class="card"><div class="cardhead">อายุการใช้งานคงเหลือ (RUL) \u00b7 '+mc+
+    ' <small>เรียงจากใกล้แตะขีด ALARM ที่สุด \u00b7 คลิกแถวเพื่อดูกราฟ</small></div>'+
+    '<table class="t"><thead><tr><th>สัญญาณสุขภาพ</th><th>ค่าปัจจุบัน</th><th>ขีด ALARM</th>'+
+    '<th>ถึง WARN</th><th>ถึง ALARM</th><th>แนวโน้ม</th></tr></thead><tbody id="rulBody">'+trs+'</tbody></table></div>';
+}
+
+function feedCardHtml(){
+  var items=feed().slice(0,9).map(function(f){
+    var pred=f.kind==='pred';
+    return '<div class="a '+(pred?'pred':'fault')+'">'+
+      '<span class="h">'+ymd(f.t)+' '+hhmm(f.t)+'</span>'+
+      '<span><span class="tag '+(pred?'pred':'fault')+'">'+f.sev+'</span> <b>'+f.mc+'</b> '+f.msg+
+      '<div class="m">'+f.det+' \u00b7 แหล่งข้อมูล '+(pred?'โมเดลพยากรณ์':'FaultLog')+'</div></span></div>';
+  }).join('');
+  return '<div class="card"><div class="cardhead">Feed การพยากรณ์และอาการเสีย <small>แยกประเภท: ส้ม = พยากรณ์ล่วงหน้า, แดง = อาการเสียที่เกิดแล้ว</small></div>'+
+    '<div class="feed">'+items+'</div></div>';
+}
+function clsDays(d){ return d<=14?'r':d<=60?'y':'g'; }
+
+function matrixCardHtml(){
+  var h='<div class="card"><div class="cardhead">ภาพรวมสุขภาพทุกเครื่อง'+
+    '<small>แตะช่องคะแนนเพื่อสลับเครื่อง · "—" = ไม่คาดว่าจะแตะ ALARM ใน 120 วัน</small></div><div class="tw"><table class="mx"><tr>'+
+    '<th></th><th>คะแนนสุขภาพ</th><th>ถึง ALARM</th><th>ชั่วโมงเดินเครื่อง</th><th>Alarm เปิดอยู่</th></tr>';
+  MACHINES.forEach(function(mc){
+    var sc=machineHealth(mc), r=nextAlarmFor(mc);
+    h+='<tr><th class="rowh">'+mc+'</th>'+
+      '<td class="cell '+ragCls(sc)+(mc===S.mc?' sel':'')+'" data-mc="'+mc+'">'+sc+'</td>'+
+      (r==null ? '<td class="cell na">—</td>'
+               : '<td class="cell '+clsDays(r.days)+'">~'+Math.round(r.days)+' วัน</td>')+
+      '<td class="cell na">'+RUNTIME_H[mc].toLocaleString('th-TH')+' ชม.</td>'+
+      '<td class="cell '+(OPEN_ALARM[mc]?clsDays(OPEN_ALARM[mc]*7):'g')+'">'+OPEN_ALARM[mc]+'</td></tr>';
+  });
+  return h+'</table></div></div>';
+}
+
+function scoreCardHtml(mc){
+  var rows=HEALTH[mc];
+  var h='<div class="card"><div class="cardhead">องค์ประกอบคะแนนสุขภาพ · '+mc+
+    '<small>คะแนนรายด้าน + น้ำหนักที่ใช้ถ่วงรวมเป็น '+machineHealth(mc)+'</small></div>'+
+    '<div style="display:flex;flex-direction:column;gap:7px;padding-top:2px">';
+  rows.forEach(function(r){
+    h+='<div style="display:flex;align-items:center;gap:8px">'+
+      '<span style="flex:0 0 168px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+healthLabel(r.k)+'</span>'+
+      '<div class="bar '+ragCls(r.s)+'" style="flex:1"><i style="width:'+r.s+'%"></i></div>'+
+      '<span style="flex:0 0 56px;text-align:right;font-size:11px" class="mut">น้ำหนัก '+r.w+'</span>'+
+      '<b style="flex:0 0 30px;text-align:right;font-size:12px" class="'+rag(r.s)+'">'+r.s+'</b></div>';
+    if(r.note) h+='<div class="note" style="margin:-2px 0 0 176px">'+r.note+'</div>';
+  });
+  h+='</div><div class="note" style="margin-top:8px">คะแนนรวม = ผลบวกถ่วงน้ำหนักของทุกองค์ประกอบ · '+
+    '<span class="ok">≥80 ปกติ</span> · <span class="warn">60–79 เฝ้าระวัง</span> · <span class="bad">&lt;60 ต้องจัดการ</span></div></div>';
+  return h;
+}
+
+function timelineCardHtml(mc){
+  return '<div class="card"><div class="cardhead">สุขภาพรายองค์ประกอบ · '+mc+
+    '<small>คะแนนปัจจุบัน เทียบขีดWarn 80 / Alarm 60</small></div>'+
+    '<div class="chartbox"><canvas id="tl"></canvas></div></div>';
+}
+
+function paretoCardHtml(){
+  return '<div class="card"><div class="cardhead">Pareto ของเสีย 30 วัน · MDDP_184'+
+    '<small>จาก mddp_part.defect · กราฟแท่ง = จำนวนชิ้น, เส้น = สัดส่วนสะสม</small></div>'+
+    '<div class="chartbox"><canvas id="pp"></canvas></div>'+
+    '<div class="note" style="margin-top:8px">ASQ-LCM + ASQ-PCM คิดเป็น ~55% ของของเสียทั้งเดือน —'+
+    ' ถ้าลดสองกลุ่มนี้ลงครึ่งหนึ่ง คะแนนสุขภาพ "คุณภาพการผลิต" จะปรับขึ้นชัดเจน</div></div>';
+}
+
+function viewDetail(){
+  if(!S.key||!METRICS[S.key]||METRICS[S.key].mc!==S.mc) S.key=defaultKey(S.mc);
+  return '<div class="grid1">'+trendCardHtml()+'</div>'+
+    '<div class="grid2">'+rulCardHtml(S.mc)+feedCardHtml()+'</div>'+
+    '<div class="grid2">'+matrixCardHtml()+scoreCardHtml(S.mc)+'</div>'+
+    '<div class="grid2">'+timelineCardHtml(S.mc)+paretoCardHtml()+'</div>';
+}
+
+function renderCharts(){
+  var m=METRICS[S.key]||METRICS[defaultKey(S.mc)];
+  if(S.mode==='forecast') mkForecast('fc',m); else mkRaw('fc',m);
+  mkTimeline('tl',HEALTH[S.mc].map(function(r){return {name:healthLabel(r.k),score:r.s};}));
+  mkPareto('pp',PARETO);
+}
+
+$('view').addEventListener('click',function(ev){
+  var tr=ev.target.closest('tr.clickable[data-k]');
+  if(tr){ var k=tr.dataset.k;
+    if(k!==S.key){ S.key=k;
+      if(S.mode!=='forecast'){ S.mode='forecast';
+        document.querySelectorAll('#segMode button').forEach(function(b){ b.classList.toggle('on',b.dataset.v==='forecast'); }); }
+      render(); }
+    return; }
+  var td=ev.target.closest('td.cell[data-mc]');
+  if(td&&td.dataset.mc!==S.mc) setMachineActive(td.dataset.mc);
+});
+
+render();
+tick();
+setInterval(tick,15000);
 </script>
 </body>
 </html>

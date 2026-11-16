@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prototype 3 Machine · Predictive Health (Mockup)</title>
+<style>
+/* tokens: same names/values as frontend/src/styles.css */
+:root { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg:#0b0f14; --panel:#121a23; --text:#d7e0ea; --muted:#7f8fa1;
+  --line:#1e2a37; --grid:#1b2531; --blue:#4c9aff; --cyan:#22d3ee;
+  --green:#3ddc97; --red:#ff5d5d; --amber:#ffb020;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg:#eef2f7; --panel:#ffffff; --text:#17222e; --muted:#5d6f80;
+  --line:#dbe4ee; --grid:#e6edf5; --blue:#1f6feb; --cyan:#0891b2;
+  --green:#0f9d6a; --red:#d92d2d; --amber:#b26a00;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 13px/1.45 'Segoe UI', Tahoma, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 1420px; margin: 0 auto; padding: 0 14px 24px; }
+
+.navbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 14px; border-bottom:1px solid var(--line); background:var(--panel); margin-bottom:12px; }
+.navbar .brand { font-weight:700; margin-right:6px; }
+.navbar .right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+.navbtn { background:transparent; border:1px solid var(--line); border-radius:5px; padding:4px 10px; font-size:12px; cursor:pointer; color:var(--muted); }
+.navbtn:hover { color:var(--text); border-color:var(--muted); }
+.navbtn.active { color:var(--blue); border-color:var(--blue); background:rgba(76,154,255,.10); }
+
+.pill { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-size:11px; color:var(--muted); white-space:nowrap; }
+.status { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+.dot { width:8px; height:8px; border-radius:50%; background:var(--muted); flex:none; display:inline-block; }
+.dot.on { background:var(--green); }
+
+.card { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; min-width:0; }
+.cardhead { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:12px; font-weight:600; margin-bottom:8px; }
+.cardhead small { color:var(--muted); font-weight:400; }
+.cardhead .right { margin-left:auto; }
+.grid2, .grid3, .topgrid2, .grid1 { display:grid; gap:10px; margin-bottom:10px; }
+.grid2 { grid-template-columns:repeat(2, minmax(0,1fr)); }
+.grid3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.topgrid2 { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+@media (max-width:1080px) { .grid3 { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media (max-width:900px)  { .grid2, .grid3, .topgrid2 { grid-template-columns:minmax(0,1fr); } }
+
+.toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:7px 10px; margin-bottom:10px; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+.toolbar .sep { width:1px; height:18px; background:var(--line); }
+.toolbar label { font-size:11px; color:var(--muted); }
+.toolbar .right { margin-left:auto; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:5px; overflow:hidden; }
+.seg button { background:transparent; border:0; border-right:1px solid var(--line); padding:3px 10px; font-size:11px; cursor:pointer; color:var(--muted); }
+.seg button:last-child { border-right:0; }
+.seg button:hover { color:var(--text); }
+.seg button.on { background:rgba(76,154,255,.16); color:var(--blue); }
+
+.stats { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+@media (max-width:1080px) { .stats { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+@media (max-width:620px)  { .stats { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.stat { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 10px; min-width:0; }
+.stat span { display:block; font-size:10px; color:var(--muted); }
+.stat b { display:block; font:600 19px/1.2 'Segoe UI', Tahoma, sans-serif; font-variant-numeric:tabular-nums; margin-top:2px; }
+.stat b em { font-style:normal; font-size:11px; color:var(--muted); margin-left:3px; }
+.stat small { display:block; font-size:10px; color:var(--muted); }
+.stat canvas.spark { display:block; width:100%; height:26px; margin-top:4px; }
+
+.tw { overflow-x:auto; }
+.t { width:100%; border-collapse:collapse; font-size:12px; }
+.t caption { text-align:left; font-size:11px; color:var(--muted); padding-bottom:6px; }
+.t th, .t td { padding:4px 8px; border-bottom:1px solid var(--line); text-align:left; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.t th { font-weight:500; color:var(--muted); }
+.t tbody tr:hover { background:rgba(255,255,255,.03); }
+:root[data-theme='light'] .t tbody tr:hover { background:rgba(0,0,0,.03); }
+.t tr.sel { background:rgba(76,154,255,.12); }
+.t tr.clickable { cursor:pointer; }
+.ok { color:var(--green); } .bad { color:var(--red); } .warn { color:var(--amber); } .mut { color:var(--muted); }
+
+.mx { border-collapse:separate; border-spacing:3px; font-size:12px; }
+.mx th { font-weight:500; color:var(--muted); padding:2px 6px; text-align:center; }
+.mx th.rowh { text-align:left; color:var(--text); font-weight:600; white-space:nowrap; }
+.mx td { text-align:center; }
+.mx td.cell { border-radius:4px; cursor:pointer; min-width:62px; font:600 13px/1.8 'Segoe UI', Tahoma, sans-serif; font-variant-numeric:tabular-nums; }
+.mx td.cell:hover { outline:1px solid var(--blue); }
+.mx td.sel { outline:1px solid var(--text); }
+.mx td.na { background:var(--line); color:var(--muted); border-radius:4px; }
+.g { background:rgba(61,220,151,.18); color:var(--green); }
+.y { background:rgba(255,176,32,.18); color:var(--amber); }
+.r { background:rgba(255,93,93,.20); color:var(--red); }
+
+.bar { position:relative; height:14px; border-radius:3px; background:var(--grid); min-width:96px; overflow:hidden; }
+.bar i { position:absolute; top:0; bottom:0; left:0; border-radius:3px; }
+.bar.g i { background:linear-gradient(90deg, rgba(61,220,151,.45), var(--green)); }
+.bar.y i { background:linear-gradient(90deg, rgba(255,176,32,.45), var(--amber)); }
+.bar.r i { background:linear-gradient(90deg, rgba(255,93,93,.45), var(--red)); }
+
+.chartbox { position:relative; width:100%; height:240px; }
+.chartbox.tall { height:296px; }
+.chartbox.short { height:186px; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; font-size:11px; margin-top:6px; color:var(--muted); }
+.legend span { display:inline-flex; align-items:center; }
+.sw { display:inline-block; width:16px; height:3px; border-radius:2px; margin-right:5px; }
+.sw.dash { height:0; border-top:2px dashed currentColor; }
+.sw.box { height:9px; border-radius:2px; opacity:.35; }
+.note { font-size:11px; color:var(--muted); }
+.banner { font-size:11px; color:var(--amber); border:1px dashed var(--amber); border-radius:4px; padding:3px 8px; margin:0 0 10px; }
+.foot { font-size:11px; color:var(--muted); padding:6px 2px; }
+
+.feed { display:flex; flex-direction:column; gap:6px; max-height:322px; overflow-y:auto; }
+.feed .a { border-left:3px solid var(--muted); padding:5px 8px; background:rgba(255,255,255,.02); border-radius:0 4px 4px 0; }
+:root[data-theme='light'] .feed .a { background:rgba(0,0,0,.02); }
+.feed .a.pred { border-left-color:var(--amber); }
+.feed .a.fault { border-left-color:var(--red); }
+.feed .a.info { border-left-color:var(--blue); }
+.feed .h { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); }
+.feed .tag { font-size:10px; padding:0 5px; border-radius:3px; border:1px solid var(--line); color:var(--muted); }
+.feed .tag.pred { color:var(--amber); border-color:var(--amber); }
+.feed .tag.fault { color:var(--red); border-color:var(--red); }
+.feed .m { font-size:12px; margin-top:2px; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">Prototype 3 Machine</span>
+  <button class="navbtn" type="button">ภาพรวม</button>
+  <button class="navbtn" type="button">MDDP_184</button>
+  <button class="navbtn" type="button">CALUL_037</button>
+  <button class="navbtn" type="button">HALL_013</button>
+  <button class="navbtn active" type="button">สุขภาพเครื่อง · PdM</button>
+  <span class="right">
+    <span class="status"><i class="dot on"></i> เชื่อมต่อ InfluxDB · bucket <b>machines</b></span>
+    <span class="pill"><b id="clock">--:--:--</b> · ข้อมูลจำลอง</span>
+    <button class="navbtn" id="theme" type="button">สลับธีม</button>
+  </span>
+</nav>
+
+<div class="wrap">
+  <p class="banner">Mockup สำหรับรีวิว — ตัวเลขทั้งหมดเป็นข้อมูลสังเคราะห์ที่ตั้งช่วงค่า/ความชันให้ตรงกับข้อมูลจริงใน InfluxDB
+    ยังไม่ต่อ API จริง และไม่ได้แก้โค้ดส่วนใดของ dashboard เดิม</p>
+
+  <div class="toolbar">
+    <label>เครื่อง</label><span class="seg" id="segMachine"></span>
+    <span class="sep"></span>
+    <label>ย้อนหลัง</label><span class="seg" id="segWin"></span>
+    <span class="sep"></span>
+    <label>โหมดกราฟ</label><span class="seg" id="segMode"></span>
+    <span class="right note" id="tbNote"></span>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div id="view"></div>
+  <p class="foot">Mockup v2 · Chart.js 4.4.1 (vendored ในโฟลเดอร์นี้) · แตะเซลล์ใน Health Matrix เพื่อเลือกสัญญาณที่จะพยากรณ์</p>
+</div>
+
+<script src="chart.umd.min.js"></script>
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $ = (s, r) => (r || document).querySelector(s);
+const TZ = 420, MS_DAY = 86400000, HOUR = 3600000;
+const STEP = { '1h': 20000, '6h': 2 * 60000, '12h': 4 * 60000, '24h': 8 * 60000, '7d': 60 * 60000, '14d': 4 * 3600000 };
+const fmt = (v, d) => Number(v).toFixed(d);
+const pad = n => String(n).padStart(2, '0');
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function withA(hex, a) {
+  const h = hex.replace('#', ''), s = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  return 'rgba(' + parseInt(s.slice(0, 2), 16) + ',' + parseInt(s.slice(2, 4), 16) + ',' + parseInt(s.slice(4, 6), 16) + ',' + a + ')';
+}
+function rnd32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hhmm(ms) { const d = new Date(ms + TZ * 60000); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+function ymd(ms) { const d = new Date(ms + TZ * 60000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+function rag(s) { return s >= 80 ? 'ok' : s >= 50 ? 'warn' : 'bad'; }
+function ragColor(s) { return s >= 80 ? cssVar('--green') : s >= 50 ? cssVar('--amber') : cssVar('--red'); }
+/* ============ สัญญาณที่ใช้คำนวณสุขภาพ (ชื่อ/หน่วย/ช่วง อ้างจาก influx จริง) ============ */
+/* warn/alarm = ขีดจำกัดที่เริ่มเสื่อม / ต้องหยุดเครื่อง · dir = ทิศที่แย่ลง · wob = สัญญาณรบกวน */
+const METRICS = {
+  mddp_thermo: { mc: 'MDDP_184', sub: 'Thermoforming', feed: 'mddp_heat', label: 'อุณหภูมิหัวเป่า', unit: '°C', dec: 1, warn: 166.5, alarm: 168, dir: 'up', base: 165.6, wob: 0.5, seed: 11, last: 166.2, slope: 0.044 },
+  mddp_vac: { mc: 'MDDP_184', sub: 'Vacuum', feed: 'mddp_fast', label: 'สุญญากาศ forming', unit: 'kpa', dec: 2, warn: -79, alarm: -75, dir: 'up', base: -84.7, wob: 0.45, seed: 12, last: -84.7, slope: 0.49 },
+  mddp_arm: { mc: 'MDDP_184', sub: 'Robot Arm', feed: 'mddp_arm', label: 'กระแสโรบอทหยิบ', unit: 'A', dec: 2, warn: 3.2, alarm: 4, dir: 'up', base: 2.1, wob: 0.18, seed: 13, last: 2.31, slope: 0.052 },
+  mddp_festo: { mc: 'MDDP_184', sub: 'Pneumatics', feed: 'mddp_festo', label: 'อุณหภูมิวานลม', unit: '°C', dec: 1, warn: 52, alarm: 58, dir: 'up', base: 44.5, wob: 0.9, seed: 14, last: 46.2, slope: 0.018 },
+  mddp_alarm: { mc: 'MDDP_184', sub: 'Availability', feed: 'mddp_alarm', label: 'ความถี่ alarm', unit: 'ครั้ง/ชม.', dec: 0, warn: 3, alarm: 6, dir: 'up', base: 0.6, wob: 0.5, seed: 15, last: 0.9, slope: 0, spike: true },
+  calul_vac: { mc: 'CALUL_037', sub: 'Vacuum', feed: 'calul_vac', label: 'สุญญากาศจับชิ้นงาน', unit: 'kpa', dec: 2, warn: -87, alarm: -88, dir: 'down', base: -85.3, wob: 0.4, seed: 21, last: -85.6, slope: -0.12 },
+  calul_gun: { mc: 'CALUL_037', sub: 'Greasing', feed: 'calul_robot', label: 'แรงดันหัวทาน้ำมัน', unit: 'bar', dec: 2, warn: 46, alarm: 42, dir: 'down', base: 52.4, wob: 0.8, seed: 22, last: 52.3, slope: -0.03 },
+  calul_arm: { mc: 'CALUL_037', sub: 'Robot Arm', feed: 'calul_robot', label: 'ทอร์ก-axis Y', unit: '%', dec: 1, warn: 78, alarm: 88, dir: 'up', base: 63, wob: 3.5, seed: 23, last: 64.1, slope: 0.06 },
+  calul_cycle: { mc: 'CALUL_037', sub: 'Takt time', feed: 'calul_robot', label: 'เวลาต่อรอบ', unit: 's', dec: 2, warn: 10.5, alarm: 11, dir: 'up', base: 9.85, wob: 0.08, seed: 24, last: 9.9, slope: 0.017 },
+  calul_fault: { mc: 'CALUL_037', sub: 'Availability', feed: 'calul_fault', label: 'ความถี่ fault', unit: 'ครั้ง/ชม.', dec: 0, warn: 2, alarm: 4, dir: 'up', base: 0.4, wob: 0.5, seed: 25, last: 1.1, slope: 0, spike: true },
+  hall_temp: { mc: 'HALL_013', sub: 'Oven', feed: 'hall_cure', label: 'อุณหภูมิเตาอบ', unit: '°C', dec: 2, warn: 168, alarm: 170, dir: 'up', base: 163, wob: 1.1, seed: 31, last: 163.2, slope: 0.01 },
+  hall_fan: { mc: 'HALL_013', sub: 'Fan', feed: 'hall_cure', label: 'รอบพัดลม', unit: 'rpm', dec: 0, warn: 1300, alarm: 1200, dir: 'down', base: 1452, wob: 9, seed: 32, last: 1448, slope: -0.25 },
+  hall_tray: { mc: 'HALL_013', sub: 'Tray line', feed: 'hall_tray', label: 'กระแสสายพาน tray', unit: 'A', dec: 2, warn: 6.5, alarm: 7.5, dir: 'up', base: 4.6, wob: 0.3, seed: 33, last: 4.72, slope: 0.006 },
+  hall_cure: { mc: 'HALL_013', sub: 'Curing', feed: 'hall_cure', label: 'เวลา cure', unit: 's', dec: 1, warn: 178, alarm: 185, dir: 'up', base: 166, wob: 0.6, seed: 34, last: 166.3, slope: 0.02 }
+};
+/* ---------------- health score model (weighted, integer scores) ---------------- */
+var HEALTH={
+  MDDP_184:[
+    {k:'mddp_thermo',s:40,w:3},
+    {k:'mddp_vac',s:88,w:1.5},
+    {k:'mddp_arm',s:76,w:2},
+    {k:'mddp_festo',s:71,w:1.5},
+    {k:'mddp_avail',s:84,w:1,label:'ความพร้อมใช้งาน'}
+  ],
+  CALUL_037:[
+    {k:'calul_vac',s:32,w:3},
+    {k:'calul_gun',s:82,w:1},
+    {k:'calul_arm',s:74,w:1.5},
+    {k:'calul_cycle',s:48,w:2.5},
+    {k:'calul_fault',s:78,w:1,label:'การเคลียร์ Alarm'}
+  ],
+  HALL_013:[
+    {k:'hall_oven',s:92,w:2,label:'เตา Oven',note:'hall_temp · hall_fan'},
+    {k:'hall_tray',s:90,w:1.5},
+    {k:'hall_cure',s:82,w:1.5}
+  ]
+};
+function machineHealth(mc){
+  var rows=HEALTH[mc],n=0,d=0;
+  rows.forEach(function(r){n+=r.s*r.w;d+=r.w});
+  return Math.round(n/d);
+}
+/* RUL computed at runtime from METRICS trend: days = (thr - last) / slope */
+function daysTo(key,thr){
+  var m=METRICS[key];
+  if(!m||!m.slope)return Infinity;
+  if(m.dir==='up'){if(thr<=m.last)return Infinity}
+  else{if(thr>=m.last)return Infinity}
+  var d=(thr-m.last)/m.slope;
+  return d>0?d:Infinity;
+}
+function rulNext(key){
+  var m=METRICS[key];
+  if(!m||!m.slope)return null;
+  var warn=isFinite(m.warn)?daysTo(key,m.warn):Infinity;
+  var alarm=isFinite(m.alarm)?daysTo(key,m.alarm):Infinity;
+  return {warn:warn,alarm:alarm};
+}
+var METRICS_BY_MC={MDDP_184:[],CALUL_037:[],HALL_013:[]};
+Object.keys(METRICS).forEach(function(k){METRICS_BY_MC[METRICS[k].mc].push(k)});
+
+/* defect Pareto from mddp_part.defect (6-bit mask) — counts in current window */
+var PARETO=[
+  {code:'ASQ-LCM',n:41,desc:'รอยตำหนิผิวชิ้นงาน (LCM)'},
+  {code:'ASQ-PCM',n:23,desc:'รอยตำหนิผิวชิ้นงาน (PCM)'},
+  {code:'LM-5',n:17,desc:'ขนาดไม่ผ่านสเปก LM-5'},
+  {code:'ISAD-CM',n:11,desc:'ตำแหน่งเกาะกาวคลาดเคลื่อน'},
+  {code:'ASQ-MCM',n:7,desc:'รอยตำหนิผิวชิ้นงาน (MCM)'},
+  {code:'MI',n:4,desc:'ชิ้นงานผสมผิดรุ่น'}
+];
+
+/* predictive alert feed: derived from the same RUL numbers as the table (orange)
+   + current open faults from calul_fault / mddp_alarm (red) */
+function buildAlerts(){
+  var out=[];
+  Object.keys(METRICS).forEach(function(k){
+    var m=METRICS[k];if(!m.slope)return;
+    var r=rulNext(k);
+    if(isFinite(r.alarm)&&r.alarm<=90){
+      var lv=r.alarm<=14?'ALARM':'WARN';
+      out.push({t:+(SUN-Math.round(r.alarm*0.4)*HOUR),sev:lv,mc:m.mc,
+        msg:' คาดการณ์แตะ '+(lv==='ALARM'?'ALARM '+m.alarm:'WARN '+m.warn)+m.unit+' ใน ~'+Math.round(r.alarm)+' วัน',
+        det:m.feed+' · '+m.label+' ปัจจุบัน '+fmt(m.last,m.dec)+m.unit+' เทรนด์ '+(m.slope>0?'+':'')+fmt(m.slope,3)+m.unit+'/วัน'});
+    }else if(isFinite(r.warn)&&r.warn<=30){
+      out.push({t:+(SUN-Math.round(r.warn*0.5)*HOUR),sev:'WARN',mc:m.mc,
+        msg:' คาดการณ์แตะ WARN '+m.warn+m.unit+' ใน ~'+Math.round(r.warn)+' วัน',
+        det:m.feed+' · '+m.label+' ปัจจุบัน '+fmt(m.last,m.dec)+m.unit});
+    }
+  });
+  return out;
+}
+/* open faults (from calul_fault / mddp_alarm) — red, different from prediction */
+var FAULTS=[
+{h:0.7,sev:'ALARM',mc:'CALUL_037',code:'IE105',src:'iai',msg:'Arm stroke time out — ค้าง 16 ชม. 18 น. ยังไม่เคลียร์',det:'iAI P3S · Arm3 Grip → Arm3 Forward ไม่ถึงตำแหน่งในเวลาที่กำหนด'},
+{h:3.2,sev:'ALARM',mc:'CALUL_037',code:'E201',src:'festo',msg:'Vacuum pressure error — ค้าง 14 ชม. 05 น. ยังไม่เคลียร์',det:'Festo OVEL · สุญญากาศต่ำกว่า set -80 kpa นานเกินกำหนด'},
+{h:9,sev:'ALARM',mc:'MDDP_184',code:'IE102',src:'iai',msg:'Arm1 Home return time out — ค้าง 8 ชม. 57 น.',det:'iAI P3S · Arm1 ไม่กลับ Home ในเวลาที่กำหนด'},
+{h:21,sev:'WARN',mc:'CALUL_037',code:'IE104',src:'iai',msg:'Arm2 stroke time out เกิดซ้ำ 4 ครั้งใน 2 ชม.',det:'iAI P3S · เกิดที่ 02:12 02:48 03:20 03:55 — pattern ซ้ำคาดว่ายางจับชิ้นงานสึก'},
+{h:38,sev:'WARN',mc:'MDDP_184',code:'E330',src:'festo',msg:'Servo amplifier warning เกิด 3 ครั้งใน 24 ชม.',det:'Festo CECX · กระแสโหลดสูงกว่าปกติช่วงถอดแบบ'}
+];
+function feed(){
+  var pr=buildAlerts();
+  var fl=FAULTS.map(function(f){return {t:+(SUN-f.h*HOUR),sev:f.sev,mc:f.mc,msg:f.msg,det:f.code+' ['+f.src+'] · '+f.det}});
+  return pr.concat(fl).sort(function(a,b){return b.t-a.t});
+}
+</script>
+<script>
+/* ============================== charts (Chart.js 4) ============================== */
+var CHARTS=[];
+function destroyCharts(){CHARTS.forEach(function(c){try{c.destroy()}catch(e){}});CHARTS=[]}
+function cv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function pal(){return{
+  blue:cv('--blue'),cyan:cv('--cyan'),green:cv('--green'),red:cv('--red'),
+  amber:cv('--amber'),muted:cv('--muted'),line:cv('--line'),grid:cv('--grid')
+}}
+/* alpha for hsl( ) / #hex css colors */
+function alpha(col,a){
+  var m=/^hsl\(([^)]+)\)$/.exec(col);
+  if(m){var s=m[1].trim().split(/\s+/);if(s.length>=3)return 'hsl('+s[0]+' '+s[1]+' '+s[2]+' / '+a+'%)';}
+  return col;
+}
+/* horizontal WARN / ALARM threshold lines */
+var thPlugin={id:'th',afterDatasetsDraw:function(ch){
+  var lv=(ch.options.plugins.th&&ch.options.plugins.th.levels)||[];
+  var y=ch.scales.y,ar=ch.chartArea,ctx=ch.ctx,P=pal();
+  if(!y)return;
+  ctx.save();ctx.font='11px "Segoe UI",sans-serif';ctx.setLineDash([5,4]);ctx.lineWidth=1;
+  lv.forEach(function(L){
+    var yy=y.getPixelForValue(L.v);
+    if(yy<ar.top-1||yy>ar.bottom+1)return;
+    ctx.strokeStyle=L.c;ctx.beginPath();ctx.moveTo(ar.left,yy);ctx.lineTo(ar.right,yy);ctx.stroke();
+    ctx.fillStyle=L.c;ctx.textAlign='left';ctx.textBaseline='bottom';
+    ctx.fillText(L.t,ar.left+5,yy-2);
+  });
+  ctx.restore();
+}};
+/* value labels at end of horizontal bars */
+var barValPlugin={id:'barval',afterDatasetsDraw:function(ch){
+  if(!ch.options.plugins.barval)return;
+  var ctx=ch.ctx,meta=ch.getDatasetMeta(0);
+  ctx.save();ctx.font='700 11px "Segoe UI",sans-serif';ctx.fillStyle=cv('--text');
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  meta.data.forEach(function(el,i){
+    var v=ch.data.datasets[0].data[i];
+    ctx.fillText(String(v),el.x+6,el.y);
+  });
+  ctx.restore();
+}};
+/* anomaly markers: red triangle on a single point */
+function pointMarks(pts,n,P){
+  var r=new Array(n).fill(0),bg=new Array(n).fill(P.cyan),st=new Array(n).fill('circle');
+  pts.forEach(function(p){r[p.i]=5;bg[p.i]=P.red;st[p.i]='triangle'});
+  return{radius:r,bg:bg,style:st};
+}
+Chart.register(thPlugin,barValPlugin);
+Chart.defaults.font.family='"Segoe UI",system-ui,sans-serif';
+Chart.defaults.font.size=11;
+Chart.defaults.animation={duration:400};
+Chart.defaults.plugins.tooltip.backgroundColor='rgba(8,14,24,.95)';
+Chart.defaults.plugins.tooltip.borderColor=cv('--line');
+Chart.defaults.plugins.tooltip.borderWidth=1;
+Chart.defaults.plugins.tooltip.titleColor=cv('--text');
+Chart.defaults.plugins.tooltip.bodyColor=cv('--text');
+Chart.defaults.plugins.tooltip.padding=8;
+Chart.defaults.plugins.tooltip.displayColors=false;
+
+/* tiny sparkline for KPI cards */
+function mkSpark(id,color,vals){
+  var el=document.getElementById(id);if(!el)return;
+  if(el.tagName!=='CANVAS'){el.innerHTML='<canvas></canvas>';el=el.firstChild;}
+  var P=pal();
+  CHARTS.push(new Chart(el,{type:'line',data:{labels:vals.map(function(_,i){return i}),
+    datasets:[{data:vals,borderColor:color,borderWidth:1.6,pointRadius:0,tension:.35,
+      fill:true,backgroundColor:alpha(color,14)}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:{display:false},y:{display:false}},
+      elements:{line:{capBezierPoints:true}}}}));
+}
+/* horizontal health bars (one per machine, per subsystem) */
+function mkTimeline(id,rows){
+  var el=document.getElementById(id);if(!el)return;
+  CHARTS.push(new Chart(el,{type:'bar',
+    data:{labels:rows.map(function(r){return r.name}),
+      datasets:[{data:rows.map(function(r){return r.score}),borderRadius:3,barPercentage:.72,
+        backgroundColor:rows.map(function(r){return ragColor(r.score)})}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      layout:{padding:{right:26}},
+      plugins:{legend:{display:false},barval:true,th:{levels:[]},
+        tooltip:{callbacks:{label:function(c){return 'คะแนนสุขภาพ '+c.parsed.x+'/100'}}}},
+      scales:{
+        x:{min:0,max:100,grid:{color:cv('--grid'),tickAmount:5},ticks:{color:cv('--muted'),stepSize:25}},
+        y:{grid:{display:false},ticks:{color:cv('--muted'),font:{size:11}}}}}}));
+}
+/* defect pareto: bars + cumulative line */
+function mkPareto(id,rows){
+  var el=document.getElementById(id);if(!el)return;var P=pal();
+  var tot=rows.reduce(function(a,b){return a+b.n},0),cum=0;
+  var cums=rows.map(function(r){cum+=r.n;return +(100*cum/tot).toFixed(1)});
+  CHARTS.push(new Chart(el,{data:
+    {labels:rows.map(function(r){return r.code}),
+     datasets:[
+      {type:'bar',label:'จำนวนเสีย (ชิ้น)',data:rows.map(function(r){return r.n}),
+       backgroundColor:alpha(P.cyan,75),borderColor:P.cyan,borderWidth:1,borderRadius:3,yAxisID:'y',order:2},
+      {type:'line',label:'สะสม %',data:cums,borderColor:P.amber,backgroundColor:P.amber,
+       borderWidth:2,pointRadius:3,yAxisID:'y1',order:1,tension:.2}
+     ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{footer:function(it){return rows[it[0].dataIndex].desc}}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:cv('--muted')}},
+        y:{position:'left',beginAtZero:true,grid:{color:cv('--grid')},ticks:{color:cv('--muted')},
+           title:{display:true,text:'จำนวน (ชิ้น)',color:cv('--muted')}},
+        y1:{position:'right',min:0,max:100,grid:{display:false},
+           ticks:{color:P.amber,callback:function(v){return v+'%'}}}}}}));
+}
+/* anomalies: [% along history window, absolute value, note] (mockup: kept visible at any zoom) */
+var ANOMS={
+  mddp_thermo:[[18.5,169.4,'โอเวอร์ชู้ต 1 รอบ (heaters+PID hunt)'],[61,168.6,'โอเวอร์ชู้ต 1 รอบ']],
+  calul_vac:[[44,-80.2,'สูญญากาศหลุด (ชั่วคราว)']]
+};
+var M2P={};METRICS.forEach(function(m){M2P[m.key]=m;});
+var NOW=Date.now();
+var WIN_D={'1h':1/24,'6h':0.25,'12h':0.5,'24h':1,'7d':7,'14d':14,'30d':30,'90d':90};
+var WIN_S={'1h':20000,'6h':120000,'12h':240000,'24h':480000,'7d':3600000,'14d':14400000,'30d':10800000,'90d':43200000};
+/* deterministic history anchored to m.last so chart, tables and feed always agree */
+function hist(m,winH){
+  var days=WIN_D[winH]||1,step=WIN_S[winH]||WIN_S['24h'];
+  var n=Math.min(600,Math.max(48,Math.round(days*MS_DAY/step)));
+  var r=rnd32(m.seed),out=[],A=ANOMS[m.key]||[];
+  var long=days>=7;
+  for(var i=0;i<=n;i++){
+    var t=NOW-Math.round((n-i)*(days*MS_DAY/n)),hAgo=(NOW-t)/HOUR,v;
+    if(m.spike){
+      var rate=(m.mc==='mddp_alarm')?1:1/7;
+      v=Math.max(0,m.last-Math.floor(hAgo/24*rate));
+    }else{
+      v=m.last-(m.slope||0)*(hAgo/24)+(r()-0.5)*m.wob;
+      if(long)A.forEach(function(a){
+        var pos=(1-hAgo/(days*24))*100,d=(pos-a[0])/1.3;
+        v+=(a[1]-m.last)*Math.exp(-d*d);
+      });
+    }
+    out.push({x:t,y:+v.toFixed(m.dec)});
+  }
+  return out;
+}
+/* pick a history depth + forecast horizon that makes the ALARM crossing visible */
+function fcPlan(m){
+  var da=daysTo(m.key,'alarm'),dw=daysTo(m.key,'warn');
+  if(!isFinite(da))return null;
+  var hd=Math.max(7,Math.min(90,Math.max(da,isFinite(dw)?dw:0)*1.5));
+  return {win:hd<=14?'14d':hd<=30?'30d':'90d',fcD:Math.max(3,Math.min(45,Math.ceil(da*1.15)))};
+}
+/* vertical "now" divider separating history from forecast */
+var nowPlugin={id:'nowline',afterDatasetsDraw:function(ch){
+  var x=ch.scales.x,ar=ch.chartArea;
+  if(!x||!ch.options.plugins.nowline)return;
+  var px=x.getPixelForValue(NOW),ctx=ch.ctx,P=pal();
+  if(px<ar.left||px>ar.right)return;
+  ctx.save();ctx.setLineDash([3,3]);ctx.strokeStyle=P.muted;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(px,ar.top);ctx.lineTo(px,ar.bottom);ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle=P.muted;ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText('ตอนนี้',px,ar.top+3);ctx.restore();
+}};
+Chart.register(nowPlugin);
+/* forecast points + confidence band that widens with horizon (sqrt t) */
+function fcSeries(m,fcD,nF){
+  var r=rnd32(m.seed+9),fc=[],ciU=[],ciL=[],last=m.last;
+  for(var i=1;i<=nF;i++){
+    var dt=i*fcD/nF,t=NOW+dt*MS_DAY,v=last+(m.slope||0)*dt;
+    v+=(r()-0.5)*0.03*Math.abs(m.wob);
+    var sp=m.wob*0.45*Math.sqrt(dt);
+    fc.push({x:t,y:+v.toFixed(m.dec)});
+    ciU.push({x:t,y:+(v+sp).toFixed(m.dec)});
+    ciL.push({x:t,y:+(v-sp).toFixed(m.dec)});
+  }
+  return{fc:fc,ciU:ciU,ciL:ciL};
+}
+function anomalyMarks(m,h,winH){
+  var marks=[];
+  (ANOMS[m.key]||[]).forEach(function(a){
+    var t=NOW-(1-a[0]/100)*WIN_D[winH]*MS_DAY,bi=0,bd=1/0;
+    h.forEach(function(p,i){var d=Math.abs(p.x-t);if(d<bd){bd=d;bi=i}});
+    marks.push({i:bi});
+  });
+  return marks;
+}
+/* ---------- forecast-cone chart ---------- */
+function fmtTick(winH){return function(v){return WIN_D[winH]>=1?ymd(v):hhmm(v)}}
+function thLevels(m){
+  if(m.spike)return[];
+  var P=pal();
+  return[
+    {v:m.alarm,t:'ALARM '+fmt(m.alarm,m.dec),c:P.red},
+    {v:m.warn,t:'WARN '+fmt(m.warn,m.dec),c:P.amber}
+  ];
+}
+function tipFor(m){return{callbacks:{
+  title:function(it){return ymd(it[0].parsed.x)+' '+hhmm(it[0].parsed.x)},
+  label:function(c){return c.dataset.label+': '+fmt(c.parsed.y,m.dec)+' '+m.unit}
+}}}
+function mkForecast(elId,m){
+  var el=document.getElementById(elId);if(!el)return;
+  var plan=fcPlan(m);if(!plan)return;
+  var winH=(WIN_D[S.win]||0)>=WIN_D[plan.win]?S.win:plan.win;
+  var P=pal(),h=hist(m,winH),F=fcSeries(m,plan.fcD,60);
+  var ds=[
+    {label:'ค่าที่วัดได้',data:h,borderColor:P.blue,backgroundColor:alpha(P.blue,8),borderWidth:1.8,pointRadius:0,fill:true,tension:0},
+    {label:'ค่าคาดการณ์',data:F.fc,borderColor:P.blue,borderDash:[5,4],borderWidth:1.8,pointRadius:0,fill:false,tension:0},
+    {label:'ช่วงเชื่อมั่น 95%',data:F.ciU,borderColor:'transparent',backgroundColor:alpha(P.blue,13),pointRadius:0,fill:'+1'},
+    {label:'ci-lo',data:F.ciL,borderColor:'transparent',pointRadius:0,fill:false}
+  ];
+  var am=anomalyMarks(m,h,winH);
+  if(am.length){var pm=pointMarks(am,h.length,P),d0=ds[0];
+    d0.pointRadius=pm.radius;d0.pointBackgroundColor=pm.bg;d0.pointStyle=pm.style;d0.pointHoverRadius=5;}
+  var ys=h.map(function(p){return p.y}).concat(F.ciU.map(function(p){return p.y})).concat(F.ciL.map(function(p){return p.y}));
+  var yR=yRange(ys,m);
+  CHARTS.push(new Chart(el,{type:'line',data:{datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,animation:{duration:400},interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:tipFor(m),th:{levels:thLevels(m)},nowline:true},
+    scales:{x:{type:'linear',min:h[0].x,max:F.fc[F.fc.length-1].x,
+      ticks:{maxTicksLimit:8,callback:function(v){return fmtTick(v,winH)}},grid:{color:cv('--grid')}},
+      y:{min:yR[0],max:yR[1],ticks:{callback:function(v){return fmt(v,m.dec)}},grid:{color:cv('--grid')}}}}}));
+  var dA=daysTo(m.key,'alarm');
+  if(isFinite(dA)&&dA<=120)$('tbNote').textContent='แนวโน้มปัจจุบันจะแตะขีด ALARM ภายใน ~'+dA+' วัน (หน้าต่างคาดการณ์ '+plan.win+')';
+}
+function yRange(ys,m){
+  var lo=Math.min.apply(null,ys),hi=Math.max.apply(null,ys);
+  if(isFinite(m.warn)){lo=Math.min(lo,m.warn);hi=Math.max(hi,m.warn)}
+  if(isFinite(m.alarm)){lo=Math.min(lo,m.alarm);hi=Math.max(hi,m.alarm)}
+  var sp=(hi-lo)||1;return[lo-sp*0.08,hi+sp*0.1]}
+function mkRaw(elId,m){
+  var el=document.getElementById(elId);if(!el)return;
+  var P=pal(),h=hist(m,S.win),ys=h.map(function(p){return p.y});
+  var ds=[{label:'ค่าที่วัดได้',data:h,borderColor:P.blue,backgroundColor:alpha(P.blue,8),borderWidth:1.8,pointRadius:0,fill:true,tension:0}];
+  var am=anomalyMarks(m,h,S.win);
+  if(am.length){var pm=pointMarks(am,h.length,P),d0=ds[0];
+    d0.pointRadius=pm.radius;d0.pointBackgroundColor=pm.bg;d0.pointStyle=pm.style;d0.pointHoverRadius=5;}
+  var yR=yRange(ys,m);
+  CHARTS.push(new Chart(el,{type:'line',data:{datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,animation:{duration:400},interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:tipFor(m),th:{levels:thLevels(m)},nowline:false},
+    scales:{x:{type:'linear',min:h[0].x,max:h[h.length-1].x,
+      ticks:{maxTicksLimit:8,callback:function(v){return fmtTick(v,S.win)}},grid:{color:cv('--grid')}},
+      y:{min:yR[0],max:yR[1],ticks:{callback:function(v){return fmt(v,m.dec)}},grid:{color:cv('--grid')}}}}}));
+}
+var S={mc:'MDDP_184',win:'24h',mode:'forecast'};
+var FC_WIN={'1h':'14d','6h':'14d','24h':'14d','7d':'30d','30d':'90d','90d':'90d'};
+var RAW_WINS=['1h','6h','24h','7d','14d'];
+$('segMachine').innerHTML=['MDDP_184','CALUL_037','HALL_013'].map(function(m){
+  return'<button class="'+(m===S.mc?'on':'')+'" data-m="'+m+'">'+m+'</button>'}).join('');
+function setWin(w){S.win=w;var el=$('segWin');if(el)el.innerHTML=
+  S.mode==='forecast'?renderSeg(WIN_KEYS,function(k){return k},S.win):renderSeg(RAW_WINS,String,S.win)}
+$('segMachine').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  S.mc=b.dataset.m;$('segMachine').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});render()});
+$('segWin').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;setWin(b.dataset.k)});
+$('segWin').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  $('segWin').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});render()});
+$('segMode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  S.mode=b.dataset.mode;$('segMode').querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+  setWin(S.mode==='forecast'?'24h':'24h');render()});
+setWin('24h');
+function tick(){$('clock').textContent=hhmm(Date.now())}
+tick();setInterval(tick,15000);
+$('theme').addEventListener('click',function(){var h=document.documentElement,dk=h.dataset.theme==='dark';
+  h.dataset.theme=dk?'light':'dark';$('theme').textContent=dk?'☀️':🌙';setTimeout(render,60)});
+function render(){destroyCharts();renderStats();$('view').innerHTML=S.mc==='ALL'?viewAll():
+  S.mode==='forecast'?viewDetail():viewDetail();renderCharts()}
+/*__UI2__*/
+</script>
+</body>
+</html>

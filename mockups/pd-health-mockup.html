@@ -300,8 +300,9 @@ function pal(){return{
 }}
 /* alpha for hsl( ) / #hex css colors */
 function alpha(col,a){
+  if(col.charAt(0)==='#')return withA(col,a);
   var m=/^hsl\(([^)]+)\)$/.exec(col);
-  if(m){var s=m[1].trim().split(/\s+/);if(s.length>=3)return 'hsl('+s[0]+' '+s[1]+' '+s[2]+' / '+a+'%)';}
+  if(m){var s=m[1].trim().split(/\s+/);if(s.length>=3)return 'hsl('+s[0]+' '+s[1]+' '+s[2]+' / '+a+')';}
   return col;
 }
 /* horizontal WARN / ALARM threshold lines */
@@ -405,7 +406,8 @@ var ANOMS={
   mddp_thermo:[[18.5,169.4,'โอเวอร์ชู้ต 1 รอบ (heaters+PID hunt)'],[61,168.6,'โอเวอร์ชู้ต 1 รอบ']],
   calul_vac:[[44,-80.2,'สูญญากาศหลุด (ชั่วคราว)']]
 };
-var M2P={};METRICS.forEach(function(m){M2P[m.key]=m;});
+var SUN=Date.now();
+var M2P={};Object.keys(METRICS).forEach(function(k){M2P[k]=METRICS[k];});
 var NOW=Date.now();
 var WIN_D={'1h':1/24,'6h':0.25,'12h':0.5,'24h':1,'7d':7,'14d':14,'30d':30,'90d':90};
 var WIN_S={'1h':20000,'6h':120000,'12h':240000,'24h':480000,'7d':3600000,'14d':14400000,'30d':10800000,'90d':43200000};

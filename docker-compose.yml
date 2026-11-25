@@ -87,7 +87,9 @@ services:
     depends_on:
       backend: { condition: service_healthy }
     ports:
-      - "8080:80"
+      # IPv4 only: localhost on this machine resolves to ::1 first and the IPv6 forward of
+      # Docker Desktop's wslrelay hangs there, so the page is served on http://127.0.0.1:8080/
+      - "127.0.0.1:8080:80"
 
 volumes:
   influx-data:

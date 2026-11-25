@@ -1,3 +1,10 @@
 node_modules
 dist
 .env
+# screenshots the mockup previews are made of, they are regenerated from the html
+mockups/*preview*.png
+# one-off screenshots of the dashboard
+/dashboard-check.png
+/mk3_top.png
+# screenshots of the CALUL flow animation (frontend/scripts/shot-flow.mjs)
+frontend/shots/

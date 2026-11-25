@@ -159,7 +159,7 @@ button { font: inherit; color: inherit; }
 <script>
 'use strict';
 /* ============ helpers ============ */
-const $ = (s, r) => (r || document).querySelector(s);
+const $ = (s, r) => (r || document).getElementById(s);
 const TZ = 420, MS_DAY = 86400000, HOUR = 3600000;
 const STEP = { '1h': 20000, '6h': 2 * 60000, '12h': 4 * 60000, '24h': 8 * 60000, '7d': 60 * 60000, '14d': 4 * 3600000 };
 const fmt = (v, d) => Number(v).toFixed(d);
@@ -435,7 +435,7 @@ function hist(m,winH){
 }
 /* pick a history depth + forecast horizon that makes the ALARM crossing visible */
 function fcPlan(m){
-  var da=daysTo(m.key,'alarm'),dw=daysTo(m.key,'warn');
+  var da=daysTo(m.key,m.alarm),dw=daysTo(m.key,m.warn);
   if(!isFinite(da))return null;
   var hd=Math.max(7,Math.min(90,Math.max(da,isFinite(dw)?dw:0)*1.5));
   return {win:hd<=14?'14d':hd<=30?'30d':'90d',fcD:Math.max(3,Math.min(45,Math.ceil(da*1.15)))};
@@ -510,8 +510,8 @@ function mkForecast(elId,m){
     scales:{x:{type:'linear',min:h[0].x,max:F.fc[F.fc.length-1].x,
       ticks:{maxTicksLimit:8,callback:function(v){return fmtTick(v,winH)}},grid:{color:cv('--grid')}},
       y:{min:yR[0],max:yR[1],ticks:{callback:function(v){return fmt(v,m.dec)}},grid:{color:cv('--grid')}}}}}));
-  var dA=daysTo(m.key,'alarm');
-  if(isFinite(dA)&&dA<=120)$('tbNote').textContent='แนวโน้มปัจจุบันจะแตะขีด ALARM ภายใน ~'+dA+' วัน (หน้าต่างคาดการณ์ '+plan.win+')';
+  var dA=daysTo(m.key,m.alarm);
+  if(isFinite(dA)&&dA<=120)$('tbNote').textContent='แนวโน้มปัจจุบันจะแตะขีด ALARM ภายใน ~'+Math.round(dA)+' วัน (หน้าต่างคาดการณ์ '+plan.win+')';
 }
 function yRange(ys,m){
   var lo=Math.min.apply(null,ys),hi=Math.max.apply(null,ys);
@@ -533,11 +533,14 @@ function mkRaw(elId,m){
       ticks:{maxTicksLimit:8,callback:function(v){return fmtTick(v,S.win)}},grid:{color:cv('--grid')}},
       y:{min:yR[0],max:yR[1],ticks:{callback:function(v){return fmt(v,m.dec)}},grid:{color:cv('--grid')}}}}}));
 }
+var MACHINES=['MDDP_184','CALUL_037','HALL_013'];
 var S={mc:'MDDP_184',win:'24h',mode:'forecast',key:null};
 var FC_WIN={'1h':'14d','6h':'14d','24h':'14d','7d':'30d','30d':'90d','90d':'90d'};
 var RAW_WINS=['1h','6h','24h','7d','14d'];
-$('segMachine').innerHTML=['MDDP_184','CALUL_037','HALL_013'].map(function(m){
+$('segMachine').innerHTML=MACHINES.map(function(m){
   return'<button class="'+(m===S.mc?'on':'')+'" data-m="'+m+'">'+m+'</button>'}).join('');
+$('segMode').innerHTML=[['forecast','ค่าคาดการณ์'],['raw','ค่าจริง (Real-time)']].map(function(p){
+  return'<button class="'+(p[0]===S.mode?'on':'')+'" data-mode="'+p[0]+'">'+p[1]+'</button>'}).join('');
 var WIN_KEYS=['1h','6h','24h','7d','30d','90d'];
 function wins(){return S.mode==='forecast'?WIN_KEYS:RAW_WINS}
 function setWinActive(w){S.win=w;$('segWin').innerHTML=wins().map(function(k){
@@ -571,7 +574,7 @@ function renderStats(){
   var h=machineHealth(S.mc);
   var sp=[];
   for(var d=13;d>=0;d--){
-    sp.push(Math.round(machineHealth(S.mc)-d*0.45+S.wob(d*7+3)*2));
+    sp.push(Math.round(machineHealth(S.mc)-d*0.45+(rnd32(d*13+7)-0.5)*3));
   }
   var nx=nextAlarmFor(S.mc);
   var stuckN=FAULTS.filter(function(f){return f.mc===S.mc}).length;
@@ -685,8 +688,8 @@ function matrixCardHtml(){
     var sc=machineHealth(mc), r=nextAlarmFor(mc);
     h+='<tr><th class="rowh">'+mc+'</th>'+
       '<td class="cell '+ragCls(sc)+(mc===S.mc?' sel':'')+'" data-mc="'+mc+'">'+sc+'</td>'+
-      (r==null ? '<td class="cell na">—</td>'
-               : '<td class="cell '+clsDays(r.days)+'">~'+Math.round(r.days)+' วัน</td>')+
+      (r==null||r.r.alarm==null||!isFinite(r.r.alarm)||r.r.alarm>120 ? '<td class="cell na">—</td>'
+               : '<td class="cell '+clsDays(r.r.alarm)+'">~'+Math.round(r.r.alarm)+' วัน</td>')+
       '<td class="cell na">'+RUNTIME_H[mc].toLocaleString('th-TH')+' ชม.</td>'+
       '<td class="cell '+(OPEN_ALARM[mc]?clsDays(OPEN_ALARM[mc]*7):'g')+'">'+OPEN_ALARM[mc]+'</td></tr>';
   });
@@ -735,17 +738,25 @@ function viewDetail(){
 
 function renderCharts(){
   var m=METRICS[S.key]||METRICS[defaultKey(S.mc)];
-  if(S.mode==='forecast') mkForecast('fc',m); else mkRaw('fc',m);
+  var mode=(S.mode==='forecast'&&fcPlan(m))?'forecast':'raw';
+  var segM=$('segMode');if(segM){[].forEach.call(segM.children,function(b){b.classList.toggle('on',b.dataset.mode===mode)})}
+  $('tbNote').textContent='';
+  if(mode==='forecast') mkForecast('fc',m); else mkRaw('fc',m);
   mkTimeline('tl',HEALTH[S.mc].map(function(r){return {name:healthLabel(r.k),score:r.s};}));
   mkPareto('pp',PARETO);
 }
 
+function setMachineActive(mc){
+  S.mc=mc;S.key=null;
+  document.querySelectorAll('#segMachine button').forEach(function(b){b.classList.toggle('on',b.dataset.m===mc)});
+  render();
+}
 $('view').addEventListener('click',function(ev){
   var tr=ev.target.closest('tr.clickable[data-k]');
   if(tr){ var k=tr.dataset.k;
     if(k!==S.key){ S.key=k;
       if(S.mode!=='forecast'){ S.mode='forecast';
-        document.querySelectorAll('#segMode button').forEach(function(b){ b.classList.toggle('on',b.dataset.v==='forecast'); }); }
+        document.querySelectorAll('#segMode button').forEach(function(b){ b.classList.toggle('on',b.dataset.mode==='forecast'); }); }
       render(); }
     return; }
   var td=ev.target.closest('td.cell[data-mc]');

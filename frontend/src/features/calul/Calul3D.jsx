@@ -302,7 +302,9 @@ export default function Calul3D() {
       buf[1].forEach((p, b) => {
         p.visible = b < bB;
       });
-      [0, 1].forEach((l) => {
+      [0].forEach((l) => {
+        // calul_tray describes the one HA tray of the cell now, so the second lane of the old two-lane
+        // model stays where it is and shows nothing
         const m = sample('calul_tray|', 'm' + l, t, true) ?? 0,
           off = sample('calul_tray|', 'o' + l, t) ?? 0;
         tray[l].g.position.x = off;

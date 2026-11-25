@@ -7,6 +7,7 @@ import Calul3D from './Calul3D.jsx';
 import FaultLog from '../../components/FaultLog.jsx';
 
 import Robot2D from './Robot2D.jsx';
+import CalulFlow2D from './CalulFlow2D.jsx';
 import MeasuredTable from './MeasuredTable.jsx';
 import { PN } from './pointNames.js';
 import { storeGet, storeSet } from '../../lib/safeStorage.js';
@@ -16,10 +17,16 @@ const serviceSince = (life) => new Date(Date.now() - life * 1000).toLocaleDateSt
 
 export default function CalulSensorPage() {
   const { win, setWin, getWin } = useGraphWindow('calul.win', 20);
-  const [mode, setMode] = useState(() => storeGet('calul.mode') || '3d');
+  const [mode, setMode] = useState(() => storeGet('calul.mode') || '2d');
+  const [armView, setArmView] = useState(() => storeGet('calul.arm') === '1');
   useEffect(() => {
     storeSet('calul.mode', mode);
   }, [mode]);
+  useEffect(() => {
+    storeSet('calul.arm', armView ? '1' : '0');
+  }, [armView]);
+  // the cards, tables and graphs of the page follow the render clock through this tick; the flow
+  // animation and the graphs draw themselves
   useTick(500);
   const c = (n) => theme(n);
   const wpv = val(KEY, 'wp', true),
@@ -88,25 +95,40 @@ export default function CalulSensorPage() {
             <button className={mode === '3d' ? 'on' : ''} onClick={() => setMode('3d')}>
               3D
             </button>
+            <button className={armView ? 'on' : ''} title="Robot skeleton only (arms and nozzles)" onClick={() => setArmView((v) => !v)}>
+              Robot
+            </button>
           </div>
-          {mode === '3d' ? <Calul3D /> : <Robot2D mode="2d" />}
+          {mode === '3d' ? (
+            armView ? (
+              <Robot2D mode="3d" />
+            ) : (
+              <Calul3D />
+            )
+          ) : armView ? (
+            <Robot2D mode="2d" />
+          ) : (
+            <CalulFlow2D mode="2d" />
+          )}
           <div className="scenehint" style={{ top: 28, bottom: 'auto' }}>
-            drag = rotate · wheel = zoom · double-click = reset view
+            {mode === '3d' ? 'drag = rotate · wheel = zoom · double-click = reset view' : 'machine flow · IAI → KUKA → camera → Festo → HA'}
           </div>
-          <div
-            style={{
-              position: 'absolute',
-              left: 10,
-              bottom: 6,
-              fontWeight: 700,
-              fontSize: 13,
-              background: 'var(--panel)',
-              padding: '1px 6px',
-              borderRadius: 4,
-            }}
-          >
-            {status}
-          </div>
+          {armView && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 10,
+                bottom: 6,
+                fontWeight: 700,
+                fontSize: 13,
+                background: 'var(--panel)',
+                padding: '1px 6px',
+                borderRadius: 4,
+              }}
+            >
+              {status}
+            </div>
+          )}
         </div>
         <div className="rightcol">
           <div className="card tbl-compact" style={{ overflow: 'auto' }}>

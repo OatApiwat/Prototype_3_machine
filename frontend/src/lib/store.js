@@ -5,8 +5,11 @@ const series = new Map(); // key -> rows sorted by t
 const listeners = new Set();
 export const state = { connected: false, offset: 0, delay: 8000, lastRowT: 0, rows: 0 };
 
+// A series key is measurement + '|' + the tag values InfluxDB returns. A number under one of these
+// names is a field instead, and the backend sends fields and tags on the same row, so it does not
+// split a series (the strip counter k of the CALUL machine flow is such a field).
 const keyOf = (r) =>
-  r.m + '|' + [r.side, r.k, r.axis, r.point, r.src].filter((v) => v !== undefined && v !== '').join('/');
+  r.m + '|' + [r.side, r.k, r.axis, r.point, r.src].filter((v) => v !== undefined && v !== '' && typeof v !== 'number').join('/');
 function merge(rows) {
   for (const r of rows) {
     const k = keyOf(r);
@@ -45,6 +48,11 @@ export const subscribe = (fn) => {
   return () => listeners.delete(fn);
 };
 const notify = () => listeners.forEach((f) => f());
+// dev only: scripts/shot-flow.mjs feeds rows and reads samples through these without InfluxDB
+if (import.meta.env.DEV) {
+  window.__store = { merge, notify, state, series };
+  window.__sample = sample;
+}
 
 const spcTab = {};
 export const ui = {
@@ -144,8 +152,12 @@ export function start() {
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
       if (msg.type === 'snapshot') {
-        series.clear();
-        state.lastRowT = 0;
+        // the snapshot is a complete replacement only when it covers every stream; a partial one (a
+        // script that feeds one machine) is merged like a batch, so the rest of the store survives
+        if (msg.all !== false) {
+          series.clear();
+          state.lastRowT = 0;
+        }
         state.offset = msg.serverNow - Date.now();
       }
       for (const rows of Object.values(msg.data)) merge(rows);

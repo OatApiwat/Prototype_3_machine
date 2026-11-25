@@ -1,3 +1,5 @@
 node_modules
 dist
 .env
+# screenshots of the CALUL flow animation (frontend/scripts/shot-flow.mjs)
+frontend/shots/

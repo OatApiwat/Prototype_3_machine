@@ -25,7 +25,7 @@ const INFO = {
     title: 'CALUL_037 · KUKA KR 6 R900-2 HO pick and place + FESTO + IAI',
     vac: ['calul_vac', 'Vacuum front / back (kPa)', '100 Hz', 'stream'],
     robot: ['calul_robot', 'Pose x y z a b c, joints q1-q6, joint temperatures t1-t6, tracking error, target, cycle counters, life time', '20 Hz', 'stream'],
-    flow: ['calul_flow', 'Carrier queue: ready / picked / sent to HAll', '20 Hz', 'state'],
+    flow: ['calul_flow', 'Carrier queue ready / picked / sent to HAll + machine flow state for the 2D animation: st robot state, iai/iaiu IAI strip, bcam/bcp bottom camera, festo/fkk/fu Festo arm, row/k tray position, shift of the full tray, m0/o0 tray mask and shift, belt/bl/b0..b11 the carriers on the belt to HA, bufF/bufB buffer', '20 Hz', 'state'],
     tray: ['calul_tray', 'HA tray state (placed plates, sideways shift) and buffer fill', '20 Hz', 'state'],
     festo: ['calul_festo', 'FESTO axis temperature (°C), tag axis=X|Y|Z', '20 Hz', 'stream'],
     arrival: ['calul_arrival', 'Measured arrival at each waypoint P1-P10: x y z a b c and error ex..ec, tag point', 'event', 'event'],

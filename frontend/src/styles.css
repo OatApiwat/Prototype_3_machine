@@ -939,3 +939,221 @@ select.pill {
   border-color: var(--set);
   color: #fff;
 }
+
+/* CALUL_037 machine-flow animation (2D / 3D view, prototype: IAI - KUKA - Festo) */
+.flow {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--panel);
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+.flow .frame {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+.flow .st {
+  fill: var(--grid);
+  stroke: var(--muted);
+  stroke-width: 0.9;
+  transition: stroke 0.2s;
+}
+.flow .st.hot {
+  stroke: var(--amber);
+  stroke-width: 1.8;
+}
+.flow .lbl {
+  fill: var(--text);
+  font-size: 8.5px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.flow .lbl.sm {
+  font-size: 7px;
+  fill: var(--muted);
+}
+.flow .lbl.big {
+  font-size: 16px;
+  fill: var(--muted);
+}
+.flow .lblV {
+  writing-mode: vertical-rl;
+}
+/* the row numbers of tray and belt, and the letter of the strip in a belt slot (K = KUKA, S = second of the pair) */
+.flow .lbl.rowNo {
+  font-size: 6.5px;
+  font-weight: 700;
+  fill: var(--muted);
+}
+.flow .lbl.rowMark {
+  font-size: 6.5px;
+  font-weight: 800;
+  fill: var(--bg);
+}
+.flow .row,
+.flow .slot {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.8;
+}
+/* a belt slot that holds a carrier */
+.flow .slot.on {
+  stroke: var(--blue);
+}
+.flow .row.cur {
+  stroke: var(--amber);
+  stroke-width: 1.5;
+}
+.flow .rowFill,
+.flow .beltCar {
+  fill: var(--blue);
+  /* the opacity of each carrier comes from the SVG: it fades where the belt hands it over to HA */
+}
+.flow .sbody.new {
+  fill: color-mix(in srgb, var(--blue) 25%, var(--panel));
+  stroke: var(--blue);
+  stroke-width: 0.9;
+}
+.flow .sbody.wip {
+  fill: color-mix(in srgb, var(--amber) 25%, var(--panel));
+  stroke: var(--amber);
+  stroke-width: 0.9;
+}
+.flow .sPiece {
+  fill: var(--muted);
+  opacity: 0.55;
+}
+.flow .sPiece.on {
+  fill: var(--green);
+  opacity: 1;
+}
+.flow .sHold {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.2;
+}
+.flow .arm1 {
+  stroke: var(--orange, #ea580c);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.flow .arm2 {
+  stroke: var(--orange, #ea580c);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.flow .bar {
+  stroke: var(--text);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.flow .hub {
+  fill: var(--muted);
+  stroke: var(--text);
+  stroke-width: 0.7;
+}
+.flow .nozzle {
+  fill: var(--muted);
+  stroke: var(--text);
+  stroke-width: 0.7;
+}
+.flow .nozzle.on {
+  fill: var(--green);
+}
+.flow .iaiArm,
+.flow .festoArm {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.flow .beam {
+  stroke: var(--cyan);
+  stroke-width: 1.4;
+}
+.flow .scanWin {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1;
+}
+.flowStatus {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.flowSteps {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 240px;
+  max-height: calc(100% - 34px);
+  overflow: auto;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.flowInfo {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.flowSteps ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.flowSteps li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 5px;
+}
+.flowSteps li b {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--grid);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+}
+.flowSteps li.done {
+  color: var(--text);
+}
+.flowSteps li.done b {
+  background: var(--green);
+  color: #fff;
+}
+.flowSteps li.active {
+  border-color: var(--amber);
+  color: var(--text);
+}
+.flowSteps li.active b {
+  background: var(--amber);
+  color: var(--text);
+}
+@media (max-width: 900px) {
+  .flowSteps {
+    display: none;
+  }
+}

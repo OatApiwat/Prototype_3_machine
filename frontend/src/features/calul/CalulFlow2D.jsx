@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { nowRender, sample } from '../../lib/store.js';
 import {
-  BUF, XC, ROW_Y0, rowY, PAD_R, KB, IAI_Y, IAI_START, IAI_RUN, FESTO_X, HA_X, BC, BELT_IN, BELT_OUT, beltX,
+  BUF, XC, ROW_Y0, rowY, PAD_R, KB, IAI_Y, IAI_START, IAI_RUN, FESTO_X, HA_X, BC, BELT_OUT, beltX,
   ROBOT_ST, IAI_ST, FESTO_ST, STEPS, HOT, stepOf,
 } from './calulScene.js';
 
@@ -31,6 +31,8 @@ function tipsOf(x, y) {
   const px = -y / l, py = x / l;
   return { F: [x + PAD_R * px, y + PAD_R * py], B: [x - PAD_R * px, y - PAD_R * py] };
 }
+
+const START_AZ = 26; // the view angle the picture starts at (drag to turn it)
 
 // everything the picture needs from the store at one moment
 function readCell(t) {
@@ -116,14 +118,14 @@ const STATION = {
 
 export default function CalulFlow2D({ mode = '2d' }) {
   const wrap = useRef(null);
-  const view = useRef({ az: 26, drag: null });
+  const view = useRef({ az: START_AZ, drag: null });
   // the store keeps the newest props (like Graph.jsx) and the rAF loop writes them into this state,
   // so the picture follows the render clock of the store without a timer of its own
   const props = useRef({ mode });
   useEffect(() => {
     props.current = { mode };
   });
-  const [frame, setFrame] = useState(() => ({ t: nowRender(), ...readCell(nowRender()) }));
+  const [frame, setFrame] = useState(() => ({ t: nowRender(), az: START_AZ, ...readCell(nowRender()) }));
   useEffect(() => {
     let raf,
       last = null;
@@ -171,7 +173,7 @@ export default function CalulFlow2D({ mode = '2d' }) {
   const heldF = vf < -50 && S >= 2 && S <= 4;      // the new strip of the pair
   const heldB = vb < -50 && S >= 2 && S <= 5;      // the work-in-progress strip of the pair
   const tips = noData ? null : tipsOf(tcp[0], tcp[1]);
-  const { d3, pt, rect } = makeProjection(frame.mode || mode, frame.az ?? view.current.az);
+  const { d3, pt, rect } = makeProjection(frame.mode || mode, frame.az);
 
   const label = (x, y, text, cls) => {
     const p = pt(x, y);

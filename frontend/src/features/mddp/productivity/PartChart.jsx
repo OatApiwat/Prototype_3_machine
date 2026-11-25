@@ -17,7 +17,6 @@ export default function PartChart({
   tip,
   onPick,
   hoverIndex,
-  hoverId,
   onHover,
   onZoom,
 }) {

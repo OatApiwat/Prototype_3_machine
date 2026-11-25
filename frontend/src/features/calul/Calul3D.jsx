@@ -66,7 +66,7 @@ function plateTex(long) {
   t.anisotropy = 4;
   return t;
 }
-function makePlate(side, longAlongWorldX) {
+function makePlate(side) {
   // tool-frame plates (held): front long axis tool-y, back long axis tool-z
   const geo = side === 0 ? new THREE.BoxGeometry(PT, PL, PW) : new THREE.BoxGeometry(PT, PW, PL);
   const edge = new THREE.MeshStandardMaterial({ color: side === 0 ? 0x60a5fa : 0xa78bfa, roughness: 0.6 });

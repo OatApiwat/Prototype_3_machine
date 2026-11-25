@@ -96,7 +96,7 @@ export default function Robot2D({ mode }) {
         g.lineTo(b[0], b[1]);
         g.stroke();
       }
-      P.forEach((p, i) => {
+      P.forEach((p) => {
         const a = pt(p);
         g.fillStyle = '#1f2937';
         g.beginPath();

@@ -28,9 +28,6 @@ describe('sensor dashboards render', () => {
       'Measured at last arrival',
     ])
       expect(container.textContent).toContain(t);
-    // the default view is the machine-flow animation of the prototype (IAI - KUKA - Festo)
-    expect(container.querySelectorAll('svg.flow').length).toBe(1);
-    expect(container.textContent).toContain('IAI conveyor feeds a New strip');
   });
   it('HAll_013', () => {
     const { container } = render(<HallSensorPage />);

@@ -25,35 +25,22 @@ function faultEvents() {
   FEV.sort((a, b) => a.t - b.t); return FEV;
 }
 
-// HA tray state for the 2D machine-flow animation: the mask of placed plates (bit 2n = front row, 2n+1 = back row)
-// and the sideways shift (mm) while the full set of 12 moves on to the Festo line.
-function trayFields(s) {
-  let m = 0;
-  for (let j = 0; j < s.tray; j++) m += 2 ** ((2 * (j % c.TRAY_C) + (j % 2)) % 12);
-  return `m0=${m}i,o0=${r(s.shift, 2)}`;
+// HA tray state: for the two alternating tray lanes (group % 2) a 12-pair bit mask of placed plates (bit 2n = front, 2n+1 = back) and the sideways shift (mm) while the set moves on
+function trayFields(t) {
+  const ph = c.phaseOf(t), NP = c.NPAIR, RF = c.T_RELF(), RB = c.T_RELB(), lanes = [{ m: 0, off: 0 }, { m: 0, off: 0 }];
+  if (ph.c >= 0) {
+    for (let G = Math.max(0, Math.floor(ph.c / NP) - 1); G <= Math.floor(ph.c / NP); G++) {
+      const ts = c.startOf(NP * G + NP - 1) + RB + 0.3; if (t > ts + 1.6) continue;
+      const lane = lanes[G % 2]; lane.off = t > ts ? 600 * c.minjerk((t - ts) / 1.4) : 0; lane.m = 0;
+      for (let n = 0; n < NP; n++) for (let s = 0; s < 2; s++) if (t >= c.startOf(NP * G + n) + (s ? RB : RF)) lane.m += 2 ** (2 * n + s);
+    }
+  }
+  return `m0=${lanes[0].m}i,o0=${r(lanes[0].off, 2)},m1=${lanes[1].m}i,o1=${r(lanes[1].off, 2)}`;
 }
-// state of the whole machine flow (prototype: IAI -> KUKA -> Bottom camera -> Festo -> belt), 20 Hz.
-// The 2D animation reads the state codes; ready/picked/sent keep their meaning for the queue legend.
-// belt = how many of the 12 slots are taken, bl = the set on the belt and b0..b11 how far its rows are
-// toward HA (0..1, empty slot = -1), so the picture shows the carriers where the belt really has them.
-function beltFields(s) {
-  const sl = s.slots;
-  if (!sl) return 'belt=0i,bl=0i' + Array.from({ length: 12 }, (_, r) => `,b${r}=-1`).join('');
-  return `belt=${Object.keys(sl.rows).length}i,bl=${sl.g}i` + Array.from({ length: 12 }, (_, r) => `,b${r}=${sl.rows[r] ? sl.rows[r].u.toFixed(3) : '-1'}`).join('');
-}
-function stateFields(s) {
-  return `st=${s.rs}i,iai=${s.iais}i,iaiu=${r(s.iaiu, 4)},bcam=${s.cs}i,bcp=${r(s.cp, 4)},festo=${s.fs}i,` +
-    `fkk=${s.fk}i,fu=${r(s.fu, 4)},row=${s.row}i,k=${s.k}i,shift=${r(s.shift, 2)},${beltFields(s)},${trayFields(s)},` +
-    `bufF=${Math.min(4, Math.ceil(s.buff / 2))}i,bufB=${Math.min(4, Math.floor(s.buff / 2))}i`;
-}
-const stateAt = (t) => {
-  const s = c.stateAt(t);
-  s.buff = Math.min(1e6, Math.max(0, c.readyCount(t) - 2 * c.pickedCycles(t)));
-  return s;
-};
 
 const fastTs = (from, to) => { const a = []; for (let ts = Math.floor(from / FAST_DT) * FAST_DT + FAST_DT; ts <= to; ts += FAST_DT) a.push(ts); return a; };
 const slowTs = (from, to) => { const a = []; for (let ts = Math.floor(from / SLOW_DT) * SLOW_DT + SLOW_DT; ts <= to; ts += SLOW_DT) a.push(ts); return a; };
+const readyLeft = (t) => Math.max(0, c.readyCount(t) - 2 * c.pickedCycles(t));
 
 // One generator per measurement (= one Node-RED flow each); each returns line protocol (ms precision) for (from, to].
 const signals = {
@@ -80,18 +67,18 @@ const signals = {
     }
     return out.join('\n');
   },
-  // buffer queue + machine flow state (prototype: IAI -> KUKA -> Bottom camera -> Festo -> belt), 20 Hz
+  // buffer queue: carriers ready / picked / sent to HAll, 20 Hz
   flow(base, from, to) {
     return slowTs(from, to).map((ts) => {
-      const t = (ts - base) / 1000, s = stateAt(t);
-      return `calul_flow,${tag} ready=${Math.min(c.readyCount(t), 1e6)}i,picked=${c.pickedCycles(t)}i,sent=${c.sentCount(t)}i,${stateFields(s)} ${ts}`;
+      const t = (ts - base) / 1000;
+      return `calul_flow,${tag} ready=${Math.min(c.readyCount(t), 1e6)}i,picked=${c.pickedCycles(t)}i,sent=${c.sentCount(t)}i ${ts}`;
     }).join('\n');
   },
   // HA tray state (placed-plate masks, sideways shift) and buffer fill, 20 Hz
   tray(base, from, to) {
     return slowTs(from, to).map((ts) => {
-      const t = (ts - base) / 1000, s = stateAt(t);
-      return `calul_tray,${tag} ${trayFields(s)},bufF=${Math.min(4, Math.ceil(s.buff / 2))}i,bufB=${Math.min(4, Math.floor(s.buff / 2))}i ${ts}`;
+      const t = (ts - base) / 1000, left = readyLeft(t);
+      return `calul_tray,${tag} ${trayFields(t)},bufF=${Math.min(4, Math.ceil(left / 2))}i,bufB=${Math.min(4, Math.floor(left / 2))}i ${ts}`;
     }).join('\n');
   },
   // FESTO axis temperature X / Y / Z, 20 Hz
